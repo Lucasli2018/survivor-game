@@ -455,7 +455,7 @@ function getAvailableUpgrades(){
     {key:'armor',icon:'🛡️',name:'护甲',desc:'受到伤害 -10%'},
     {key:'projSpeed',icon:'🚀',name:'弹道加速',desc:'弹速 +15%'},
   ];
-  for(const s of statUps)ups.push({type:'stat',...s});
+  for(const s of statUps)ups.push({type:'stat',level:'属性',...s});
   return ups;
 }
 
