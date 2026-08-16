@@ -726,15 +726,8 @@ function drawGrid(){
   ctx.stroke();
 }
 
-function drawPlayer(){
-  const x=player.x,y=player.y,r=player.radius;
-  const flash=player.invuln>0&&Math.floor(player.invuln*12)%2===0;
-  ctx.save();
-  ctx.translate(x,y);
-  // 蓝色光环
-  const g=ctx.createRadialGradient(0,0,0,0,0,r*2.6);
-  g.addColorStop(0,'rgba(100,183,255,0.30)');g.addColorStop(1,'rgba(100,183,255,0)');
-  ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r*2.6,0,TAU);ctx.fill();
+function drawPlayerBody(flash){
+  const r=SPRITE_R;
   // 地面阴影
   ctx.fillStyle='rgba(0,0,0,0.28)';
   ctx.beginPath();ctx.ellipse(0,r*0.95,r*0.85,r*0.32,0,0,TAU);ctx.fill();
@@ -759,15 +752,6 @@ function drawPlayer(){
   // 头发（顶部）
   ctx.fillStyle=hair;
   ctx.beginPath();ctx.arc(0,-r*0.4,r*0.86,Math.PI,TAU);ctx.closePath();ctx.fill();
-  // 眼睛（朝 facing 方向看）
-  const fx=Math.cos(player.facing),fy=Math.sin(player.facing);
-  const eyeR=r*0.22,eyeOff=r*0.3;
-  ctx.fillStyle='#fff';
-  ctx.beginPath();ctx.arc(-eyeOff,-r*0.42,eyeR,0,TAU);ctx.fill();
-  ctx.beginPath();ctx.arc(eyeOff,-r*0.42,eyeR,0,TAU);ctx.fill();
-  ctx.fillStyle='#222';
-  ctx.beginPath();ctx.arc(-eyeOff+fx*eyeR*0.4,-r*0.42+fy*eyeR*0.4,eyeR*0.5,0,TAU);ctx.fill();
-  ctx.beginPath();ctx.arc(eyeOff+fx*eyeR*0.4,-r*0.42+fy*eyeR*0.4,eyeR*0.5,0,TAU);ctx.fill();
   // 腮红
   ctx.fillStyle='rgba(255,120,120,0.5)';
   ctx.beginPath();ctx.arc(-r*0.45,-r*0.18,r*0.12,0,TAU);ctx.fill();
@@ -775,7 +759,26 @@ function drawPlayer(){
   // 嘴
   ctx.strokeStyle='#b3584b';ctx.lineWidth=2;ctx.lineCap='round';
   ctx.beginPath();ctx.arc(0,-r*0.1,r*0.18,0.15,Math.PI-0.15);ctx.stroke();
-  ctx.restore();
+}
+
+function drawPlayer(){
+  const x=player.x,y=player.y,r=player.radius;
+  const flash=player.invuln>0&&Math.floor(player.invuln*12)%2===0;
+  // 蓝色光环（动态，单实体开销可忽略）
+  const g=ctx.createRadialGradient(x,y,0,x,y,r*2.6);
+  g.addColorStop(0,'rgba(100,183,255,0.30)');g.addColorStop(1,'rgba(100,183,255,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*2.6,0,TAU);ctx.fill();
+  // 烘焙身体精灵（仅 1 次 drawImage）
+  _drawSprite(flash?_sprites.playerFlash:_sprites.player, x, y, r);
+  // 眼睛：动态朝向，仅 4 个廉价圆弧
+  const fx=Math.cos(player.facing),fy=Math.sin(player.facing);
+  const eyeR=r*0.22,eyeOff=r*0.3,hy=y-r*0.42;
+  ctx.fillStyle='#fff';
+  ctx.beginPath();ctx.arc(x-eyeOff,hy,eyeR,0,TAU);ctx.fill();
+  ctx.beginPath();ctx.arc(x+eyeOff,hy,eyeR,0,TAU);ctx.fill();
+  ctx.fillStyle='#222';
+  ctx.beginPath();ctx.arc(x-eyeOff+fx*eyeR*0.4,hy+fy*eyeR*0.4,eyeR*0.5,0,TAU);ctx.fill();
+  ctx.beginPath();ctx.arc(x+eyeOff+fx*eyeR*0.4,hy+fy*eyeR*0.4,eyeR*0.5,0,TAU);ctx.fill();
 }
 
 // ---------- 卡通敌人造型（坐标系已 translate 到敌人中心） ----------
@@ -803,9 +806,9 @@ function drawZombie(r,flash){
   ctx.strokeStyle='#2a3a1e';ctx.lineWidth=2;
   ctx.beginPath();ctx.arc(0,-r*0.25,r*0.28,0.1,Math.PI-0.1);ctx.stroke();
 }
-function drawBat(r,flash){
+function drawBat(r,flash,flapArg){
   const col=flash?'#fff':'#9a4abb';
-  const flap=Math.sin(performance.now()/120)*0.35;
+  const flap=flapArg!==undefined?flapArg:Math.sin(performance.now()/120)*0.35;
   ctx.fillStyle=col;
   // 左翼
   ctx.save();ctx.rotate(-flap);
@@ -915,48 +918,81 @@ function drawBossEnemy(r,flash){
   ctx.beginPath();ctx.moveTo(-r*0.28,-r*0.02);ctx.lineTo(-r*0.14,r*0.22);ctx.lineTo(0,-r*0.02);ctx.closePath();ctx.fill();
   ctx.beginPath();ctx.moveTo(r*0.28,-r*0.02);ctx.lineTo(r*0.14,r*0.22);ctx.lineTo(0,-r*0.02);ctx.closePath();ctx.fill();
 }
-// 把卡通角色预渲染成离屏精灵，运行时只做 drawImage，避免每帧数万次路径操作
-const _sprites={};
-function getSprite(type,flash){
-  const key=type+(flash?'_f':'');
-  if(_sprites[key])return _sprites[key];
-  const R=40,size=Math.ceil(R*2.4*2);
-  const oc=document.createElement('canvas');oc.width=oc.height=size;
-  const octx=oc.getContext('2d');
-  octx.translate(size/2,size/2);
-  const saved=ctx;ctx=octx; // 临时把绘制重定向到离屏画布
-  // 地面阴影
-  octx.fillStyle='rgba(0,0,0,0.25)';
-  octx.beginPath();octx.ellipse(0,R*0.95,R*0.85,R*0.3,0,0,TAU);octx.fill();
-  // Boss 光环（一并烤进精灵）
+// ===================== 卡通精灵库（离屏预渲染） =====================
+// 设计规范：参考半径 SPRITE_R=40，纹理 SPRITE_TEX=192（含阴影/Boss光环留白）。
+// 角色造型一次性烘焙到离屏 canvas，运行时每个实体仅 1 次 drawImage，
+// 彻底消除逐帧数十次路径操作；满屏敌人也只做贴图，CPU 占用极低。
+const SPRITE_R = 40;
+const SPRITE_PAD = 2.4;                                  // 纹理半径系数，容纳阴影与光环
+const SPRITE_TEX = Math.ceil(SPRITE_R*SPRITE_PAD*2);     // = 192
+const _sprites = {};
+const ENEMY_SPR_TYPES = ['zombie','bat','skeleton','ogre','boss'];
+
+// 把一次角色绘制烘焙成离屏精灵（临时把全局 ctx 重定向到离屏画布）
+function _bake(drawFn){
+  const oc = document.createElement('canvas');
+  oc.width = oc.height = SPRITE_TEX;
+  const c = oc.getContext('2d');
+  c.translate(SPRITE_TEX/2, SPRITE_TEX/2);
+  const saved = ctx; ctx = c;
+  drawFn();
+  ctx = saved;
+  return oc;
+}
+
+// 可复用角色绘制入口（已 translate 到中心；含阴影与 Boss 光环）
+function _drawCharBody(type, flash, flap){
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath(); ctx.ellipse(0, SPRITE_R*0.95, SPRITE_R*0.85, SPRITE_R*0.3, 0,0,TAU); ctx.fill();
   if(type==='boss'){
-    const g=octx.createRadialGradient(0,0,0,0,0,R*2);
-    g.addColorStop(0,'rgba(255,60,60,0.30)');g.addColorStop(1,'rgba(255,60,60,0)');
-    octx.fillStyle=g;octx.beginPath();octx.arc(0,0,R*2,0,TAU);octx.fill();
+    const g = ctx.createRadialGradient(0,0,0,0,0,SPRITE_R*2);
+    g.addColorStop(0,'rgba(255,60,60,0.30)'); g.addColorStop(1,'rgba(255,60,60,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0,0,SPRITE_R*2,0,TAU); ctx.fill();
   }
   switch(type){
-    case 'zombie':drawZombie(R,flash);break;
-    case 'bat':drawBat(R,flash);break;
-    case 'skeleton':drawSkeleton(R,flash);break;
-    case 'ogre':drawOgre(R,flash);break;
-    case 'boss':drawBossEnemy(R,flash);break;
-    default:octx.fillStyle=flash?'#fff':'#888';octx.beginPath();octx.arc(0,0,R,0,TAU);octx.fill();
+    case 'zombie':   drawZombie(SPRITE_R, flash); break;
+    case 'bat':      drawBat(SPRITE_R, flash, flap); break;
+    case 'skeleton': drawSkeleton(SPRITE_R, flash); break;
+    case 'ogre':     drawOgre(SPRITE_R, flash); break;
+    case 'boss':     drawBossEnemy(SPRITE_R, flash); break;
+    default:
+      ctx.fillStyle = flash?'#fff':'#888';
+      ctx.beginPath(); ctx.arc(0,0,SPRITE_R,0,TAU); ctx.fill();
   }
-  ctx=saved;
-  _sprites[key]={canvas:oc,R};
-  return _sprites[key];
 }
-['zombie','bat','skeleton','ogre','boss'].forEach(t=>{getSprite(t,false);getSprite(t,true);});
+
+// —— 预烘焙全部精灵（启动一次，之后零路径开销）——
+_sprites.player      = _bake(()=>drawPlayerBody(false));
+_sprites.playerFlash = _bake(()=>drawPlayerBody(true));
+for(const t of ENEMY_SPR_TYPES){
+  if(t==='bat') continue;                 // 蝙蝠用双帧翅膀动画
+  _sprites[t]    = _bake(()=>_drawCharBody(t, false));
+  _sprites[t+'F']= _bake(()=>_drawCharBody(t, true));
+}
+_sprites.batUp   = _bake(()=>_drawCharBody('bat', false, -0.4));  // 翅膀上扬
+_sprites.batDown = _bake(()=>_drawCharBody('bat', false,  0.4));  // 翅膀下压
+
+// 通用贴图：按实体半径缩放精灵
+function _drawSprite(sp, x, y, r){
+  const d = SPRITE_TEX * (r / SPRITE_R);
+  ctx.drawImage(sp, x - d/2, y - d/2, d, d);
+}
+
 function drawEnemy(e){
-  const x=e.x,y=e.y,r=e.radius,flash=e.flashTime>0;
-  const sp=getSprite(e.type,flash);
-  const d=sp.canvas.width*(r/sp.R);
-  ctx.drawImage(sp.canvas, x-d/2, y-d/2, d, d);
-  // 血条（世界坐标）
-  if(e.hp<e.maxHp){
-    const bw=r*2,bh=4,bx=x-r,by=y-r-8;
-    ctx.fillStyle='rgba(0,0,0,0.6)';ctx.fillRect(bx,by,bw,bh);
-    ctx.fillStyle=e.isBoss?'#ff4444':'#44dd44';ctx.fillRect(bx,by,bw*(e.hp/e.maxHp),bh);
+  const r = e.radius, flash = e.flashTime>0;
+  let sp;
+  if(e.type==='bat'){
+    // 翅膀扇动：两帧烘焙精灵交替切换（仍只做 drawImage）
+    sp = (Math.floor(performance.now()/140)%2===0) ? _sprites.batUp : _sprites.batDown;
+  }else{
+    sp = _sprites[e.type + (flash?'F':'')];
+  }
+  _drawSprite(sp, e.x, e.y, r);
+  // 血条（世界坐标，保留动态绘制）
+  if(e.hp < e.maxHp){
+    const bw=r*2, bh=4, bx=e.x-r, by=e.y-r-8;
+    ctx.fillStyle='rgba(0,0,0,0.6)'; ctx.fillRect(bx,by,bw,bh);
+    ctx.fillStyle=e.isBoss?'#ff4444':'#44dd44'; ctx.fillRect(bx,by,bw*(e.hp/e.maxHp),bh);
   }
 }
 
