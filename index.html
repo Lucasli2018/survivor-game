@@ -21,14 +21,15 @@ body{background:#000;overflow:hidden;font-family:'Microsoft YaHei','Segoe UI',sa
 #levelUpScreen{background:rgba(0,0,0,.75);display:none;backdrop-filter:blur(2px)}
 #levelUpScreen .title{font-size:32px;color:#ffd700;margin-bottom:28px;text-shadow:0 0 20px rgba(255,215,0,.4)}
 .cards{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;padding:0 16px}
-.card{width:190px;height:270px;background:linear-gradient(135deg,#1a1a3e,#0f0f2a);border:2px solid #3a3a6a;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;cursor:pointer;transition:all .15s ease}
-.card:hover{border-color:#6ab7ff;transform:translateY(-6px);box-shadow:0 10px 30px rgba(100,183,255,.25)}
-.card .ico{font-size:44px;margin-bottom:12px}
-.card .nm{font-size:17px;color:#e8e8e8;margin-bottom:8px;text-align:center}
-.card .lv{font-size:13px;color:#ffd700;margin-bottom:10px}
-.card .ds{font-size:12px;color:#999;text-align:center;line-height:1.5}
-.card.stat{border-color:#5a4a2a}
-.card.stat:hover{border-color:#ffd700;box-shadow:0 10px 30px rgba(255,215,0,.2)}
+.card{position:relative;width:200px;height:284px;background:linear-gradient(160deg,#26264f,#13132e);border:2px solid #3d3d72;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;overflow:hidden}
+.card:hover{transform:translateY(-8px) scale(1.03);border-color:#6ab7ff;box-shadow:0 16px 40px rgba(106,183,255,.35)}
+.card .ico{font-size:46px;margin-bottom:14px;width:88px;height:88px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(circle,rgba(106,183,255,.28),rgba(106,183,255,0));box-shadow:0 0 26px rgba(106,183,255,.3)}
+.card .nm{font-size:18px;color:#fff;margin-bottom:10px;text-align:center;font-weight:bold}
+.card .lv{position:absolute;top:12px;right:12px;background:linear-gradient(135deg,#ffd700,#ff9d00);color:#3a2a00;font-size:12px;font-weight:bold;padding:3px 10px;border-radius:20px;box-shadow:0 2px 10px rgba(255,180,0,.45)}
+.card .ds{font-size:13px;color:#aab;line-height:1.6;text-align:center}
+.card.stat{background:linear-gradient(160deg,#3a2f1a,#241a0e);border-color:#6a552c}
+.card.stat:hover{border-color:#ffd700;box-shadow:0 16px 40px rgba(255,215,0,.3)}
+.card.stat .ico{background:radial-gradient(circle,rgba(255,215,0,.28),rgba(255,215,0,0));box-shadow:0 0 26px rgba(255,215,0,.3)}
 
 #gameOverScreen{background:rgba(0,0,0,.88);display:none}
 #gameOverScreen .title{font-size:48px;color:#ff4444;margin-bottom:26px;text-shadow:0 0 30px rgba(255,68,68,.4)}
@@ -42,10 +43,10 @@ body{background:#000;overflow:hidden;font-family:'Microsoft YaHei','Segoe UI',sa
 
 @media(max-width:700px){
   #startScreen h1{font-size:36px}
-  .card{width:140px;height:230px;padding:12px}
-  .card .ico{font-size:32px}
-  .card .nm{font-size:14px}
-  .card .ds{font-size:11px}
+  .card{width:150px;height:250px;padding:14px}
+  .card .ico{font-size:36px;width:72px;height:72px}
+  .card .nm{font-size:15px}
+  .card .ds{font-size:12px}
 }
 </style>
 </head>
@@ -75,7 +76,7 @@ body{background:#000;overflow:hidden;font-family:'Microsoft YaHei','Segoe UI',sa
 <script>
 // ===================== CANVAS =====================
 const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
+let ctx = canvas.getContext('2d');
 function resize(){canvas.width=innerWidth;canvas.height=innerHeight}
 addEventListener('resize',resize);resize();
 
@@ -100,6 +101,7 @@ function pick(a){return a[Math.floor(Math.random()*a.length)]}
 function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v))}
 function lerp(a,b,t){return a+(b-a)*t}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 
 // ===================== STATE =====================
 const game = {
@@ -215,9 +217,9 @@ const WEAPONS = {
     },
     draw(){
       const s=this.getStats();
-      const sx=player.x-game.camera.x, sy=player.y-game.camera.y;
+      const sx=player.x, sy=player.y;
       const g=ctx.createRadialGradient(sx,sy,0,sx,sy,s.radius);
-      g.addColorStop(0,'rgba(150,255,100,0.15)');g.addColorStop(0.7,'rgba(100,200,50,0.06)');g.addColorStop(1,'rgba(100,200,50,0)');
+      g.addColorStop(0,'rgba(150,255,100,0.18)');g.addColorStop(0.7,'rgba(100,200,50,0.08)');g.addColorStop(1,'rgba(100,200,50,0)');
       ctx.fillStyle=g; ctx.beginPath();ctx.arc(sx,sy,s.radius,0,TAU);ctx.fill();
     }
   },
@@ -295,10 +297,10 @@ const WEAPONS = {
     draw(){
       const s=this.getStats();
       for(let i=0;i<this.angles.length;i++){
-        const ox=player.x+Math.cos(this.angles[i])*s.radius-game.camera.x;
-        const oy=player.y+Math.sin(this.angles[i])*s.radius-game.camera.y;
+        const ox=player.x+Math.cos(this.angles[i])*s.radius;
+        const oy=player.y+Math.sin(this.angles[i])*s.radius;
         const g=ctx.createRadialGradient(ox,oy,0,ox,oy,s.orbR*2.5);
-        g.addColorStop(0,'rgba(180,120,255,0.5)');g.addColorStop(1,'rgba(180,120,255,0)');
+        g.addColorStop(0,'rgba(180,120,255,0.55)');g.addColorStop(1,'rgba(180,120,255,0)');
         ctx.fillStyle=g;ctx.beginPath();ctx.arc(ox,oy,s.orbR*2.5,0,TAU);ctx.fill();
         ctx.fillStyle='#cc88ff';ctx.beginPath();ctx.arc(ox,oy,s.orbR,0,TAU);ctx.fill();
         ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ox-s.orbR*0.3,oy-s.orbR*0.3,s.orbR*0.3,0,TAU);ctx.fill();
@@ -385,7 +387,7 @@ function updateSpawning(dt){
 // ===================== DAMAGE =====================
 function damageEnemy(e,dmg){
   e.hp-=dmg; e.flashTime=0.1;
-  damageNumbers.push({x:e.x+rand(-8,8),y:e.y-e.radius,vy:-60,text:Math.floor(dmg).toString(),life:0.7,maxLife:0.7,color:'#fff'});
+  if(damageNumbers.length<140)damageNumbers.push({x:e.x+rand(-8,8),y:e.y-e.radius,vy:-60,text:Math.floor(dmg).toString(),life:0.7,maxLife:0.7,color:'#fff'});
   if(e.hp<=0&&!e.dead)killEnemy(e);
 }
 
@@ -393,7 +395,7 @@ function killEnemy(e){
   e.dead=true; game.kills++;
   gems.push({x:e.x,y:e.y,value:e.xp,radius:5+Math.min(e.xp,8),vx:rand(-40,40),vy:rand(-40,40),life:25,attracted:false,dead:false});
   const pc=e.isBoss?30:8;
-  for(let i=0;i<pc;i++){
+  for(let i=0;i<pc&&particles.length<320;i++){
     const a=Math.random()*TAU,sp=rand(50,200);
     particles.push({x:e.x,y:e.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,radius:rand(2,5),color:e.color,life:rand(0.3,0.8),maxLife:0.8,dead:false});
   }
@@ -410,9 +412,9 @@ function getAvailableUpgrades(){
   for(const id in WEAPONS){
     const w=WEAPONS[id];
     if(w.level===0){
-      if(ownedCount<CFG.maxWeapons)ups.push({type:'newWeapon',weaponId:id,icon:w.icon,name:w.name,level:'新武器',desc:w.desc});
+      if(ownedCount<CFG.maxWeapons)ups.push({type:'newWeapon',weaponId:id,icon:w.icon,name:w.name,level:'NEW',desc:w.desc});
     }else if(w.level<w.maxLevel){
-      ups.push({type:'weaponUp',weaponId:id,icon:w.icon,name:w.name,level:`Lv.${w.level}→${w.level+1}`,desc:w.desc});
+      ups.push({type:'weaponUp',weaponId:id,icon:w.icon,name:w.name,level:`Lv.${w.level+1}`,desc:w.desc});
     }
   }
   const statUps=[
@@ -697,33 +699,233 @@ function drawGrid(){
 
 function drawPlayer(){
   const x=player.x,y=player.y,r=player.radius;
-  // Glow
-  const g=ctx.createRadialGradient(x,y,0,x,y,r*2.5);
-  g.addColorStop(0,'rgba(100,183,255,0.35)');g.addColorStop(1,'rgba(100,183,255,0)');
-  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*2.5,0,TAU);ctx.fill();
-  // Body
   const flash=player.invuln>0&&Math.floor(player.invuln*12)%2===0;
-  ctx.fillStyle=flash?'#ff6666':'#4a9ada';
-  ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
-  ctx.strokeStyle='#6ab7ff';ctx.lineWidth=2;ctx.stroke();
-  // Facing dot
+  ctx.save();
+  ctx.translate(x,y);
+  // 蓝色光环
+  const g=ctx.createRadialGradient(0,0,0,0,0,r*2.6);
+  g.addColorStop(0,'rgba(100,183,255,0.30)');g.addColorStop(1,'rgba(100,183,255,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r*2.6,0,TAU);ctx.fill();
+  // 地面阴影
+  ctx.fillStyle='rgba(0,0,0,0.28)';
+  ctx.beginPath();ctx.ellipse(0,r*0.95,r*0.85,r*0.32,0,0,TAU);ctx.fill();
+  const skin='#ffd9a8',hair='#5b3a23';
+  const cloth=flash?'#ff6666':'#3b7dd8',clothDk=flash?'#cc4444':'#2a5fa8';
+  // 腿
+  ctx.fillStyle='#33384a';
+  rr(-r*0.38,r*0.45,r*0.3,r*0.55,r*0.12);ctx.fill();
+  rr(r*0.08,r*0.45,r*0.3,r*0.55,r*0.12);ctx.fill();
+  // 身体
+  ctx.fillStyle=cloth;
+  rr(-r*0.6,r*0.05,r*1.2,r*0.9,r*0.35);ctx.fill();
+  ctx.fillStyle=clothDk;
+  rr(-r*0.6,r*0.05,r*1.2,r*0.32,r*0.3);ctx.fill();
+  // 手臂
+  ctx.fillStyle=cloth;
+  rr(-r*0.8,r*0.12,r*0.22,r*0.6,r*0.11);ctx.fill();
+  rr(r*0.58,r*0.12,r*0.22,r*0.6,r*0.11);ctx.fill();
+  // 头
+  ctx.fillStyle=skin;
+  ctx.beginPath();ctx.arc(0,-r*0.4,r*0.82,0,TAU);ctx.fill();
+  // 头发（顶部）
+  ctx.fillStyle=hair;
+  ctx.beginPath();ctx.arc(0,-r*0.4,r*0.86,Math.PI,TAU);ctx.closePath();ctx.fill();
+  // 眼睛（朝 facing 方向看）
+  const fx=Math.cos(player.facing),fy=Math.sin(player.facing);
+  const eyeR=r*0.22,eyeOff=r*0.3;
   ctx.fillStyle='#fff';
-  ctx.beginPath();ctx.arc(x+Math.cos(player.facing)*r*0.6,y+Math.sin(player.facing)*r*0.6,4,0,TAU);ctx.fill();
+  ctx.beginPath();ctx.arc(-eyeOff,-r*0.42,eyeR,0,TAU);ctx.fill();
+  ctx.beginPath();ctx.arc(eyeOff,-r*0.42,eyeR,0,TAU);ctx.fill();
+  ctx.fillStyle='#222';
+  ctx.beginPath();ctx.arc(-eyeOff+fx*eyeR*0.4,-r*0.42+fy*eyeR*0.4,eyeR*0.5,0,TAU);ctx.fill();
+  ctx.beginPath();ctx.arc(eyeOff+fx*eyeR*0.4,-r*0.42+fy*eyeR*0.4,eyeR*0.5,0,TAU);ctx.fill();
+  // 腮红
+  ctx.fillStyle='rgba(255,120,120,0.5)';
+  ctx.beginPath();ctx.arc(-r*0.45,-r*0.18,r*0.12,0,TAU);ctx.fill();
+  ctx.beginPath();ctx.arc(r*0.45,-r*0.18,r*0.12,0,TAU);ctx.fill();
+  // 嘴
+  ctx.strokeStyle='#b3584b';ctx.lineWidth=2;ctx.lineCap='round';
+  ctx.beginPath();ctx.arc(0,-r*0.1,r*0.18,0.15,Math.PI-0.15);ctx.stroke();
+  ctx.restore();
 }
 
-function drawEnemy(e){
-  const flash=e.flashTime>0;
-  if(e.isBoss){
-    const g=ctx.createRadialGradient(e.x,e.y,0,e.x,e.y,e.radius*2);
-    g.addColorStop(0,'rgba(255,50,50,0.25)');g.addColorStop(1,'rgba(255,50,50,0)');
-    ctx.fillStyle=g;ctx.beginPath();ctx.arc(e.x,e.y,e.radius*2,0,TAU);ctx.fill();
+// ---------- 卡通敌人造型（坐标系已 translate 到敌人中心） ----------
+function drawZombie(r,flash){
+  const skin=flash?'#fff':'#7bc043',cloth=flash?'#eee':'#5a6b3b';
+  // 腿
+  ctx.fillStyle='#39402c';
+  rr(-r*0.35,r*0.4,r*0.28,r*0.5,r*0.1);ctx.fill();
+  rr(r*0.07,r*0.4,r*0.28,r*0.5,r*0.1);ctx.fill();
+  // 身体
+  ctx.fillStyle=cloth;
+  rr(-r*0.55,r*0.0,r*1.1,r*0.85,r*0.3);ctx.fill();
+  // 前伸的手臂
+  ctx.fillStyle=skin;
+  rr(r*0.4,-r*0.12,r*0.55,r*0.2,r*0.1);ctx.fill();
+  rr(-r*0.95,-r*0.12,r*0.55,r*0.2,r*0.1);ctx.fill();
+  // 头
+  ctx.fillStyle=skin;
+  ctx.beginPath();ctx.arc(0,-r*0.45,r*0.75,0,TAU);ctx.fill();
+  // 呆滞的眼睛
+  ctx.fillStyle='#222';
+  ctx.beginPath();ctx.arc(-r*0.3,-r*0.5,r*0.12,0,TAU);ctx.fill();
+  ctx.beginPath();ctx.arc(r*0.3,-r*0.5,r*0.12,0,TAU);ctx.fill();
+  // 嘴
+  ctx.strokeStyle='#2a3a1e';ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(0,-r*0.25,r*0.28,0.1,Math.PI-0.1);ctx.stroke();
+}
+function drawBat(r,flash){
+  const col=flash?'#fff':'#9a4abb';
+  const flap=Math.sin(performance.now()/120)*0.35;
+  ctx.fillStyle=col;
+  // 左翼
+  ctx.save();ctx.rotate(-flap);
+  ctx.beginPath();ctx.moveTo(-r*0.5,0);ctx.lineTo(-r*1.9,-r*0.6);ctx.lineTo(-r*1.4,r*0.3);ctx.lineTo(-r*1.7,r*0.55);ctx.lineTo(-r*0.5,r*0.4);ctx.closePath();ctx.fill();
+  ctx.restore();
+  // 右翼
+  ctx.save();ctx.rotate(flap);
+  ctx.beginPath();ctx.moveTo(r*0.5,0);ctx.lineTo(r*1.9,-r*0.6);ctx.lineTo(r*1.4,r*0.3);ctx.lineTo(r*1.7,r*0.55);ctx.lineTo(r*0.5,r*0.4);ctx.closePath();ctx.fill();
+  ctx.restore();
+  // 身体
+  ctx.beginPath();ctx.arc(0,0,r*0.7,0,TAU);ctx.fill();
+  // 耳朵
+  ctx.beginPath();ctx.moveTo(-r*0.4,-r*0.5);ctx.lineTo(-r*0.62,-r*1.05);ctx.lineTo(-r*0.1,-r*0.55);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(r*0.4,-r*0.5);ctx.lineTo(r*0.62,-r*1.05);ctx.lineTo(r*0.1,-r*0.55);ctx.closePath();ctx.fill();
+  // 红眼
+  ctx.fillStyle='#ff3b3b';
+  ctx.beginPath();ctx.arc(-r*0.25,-r*0.05,r*0.13,0,TAU);ctx.fill();
+  ctx.beginPath();ctx.arc(r*0.25,-r*0.05,r*0.13,0,TAU);ctx.fill();
+  // 尖牙
+  ctx.fillStyle='#fff';
+  ctx.beginPath();ctx.moveTo(-r*0.12,r*0.18);ctx.lineTo(-r*0.02,r*0.45);ctx.lineTo(r*0.06,r*0.18);ctx.closePath();ctx.fill();
+}
+function drawSkeleton(r,flash){
+  const col=flash?'#fff':'#e8e8e8';
+  ctx.fillStyle=col;
+  // 身体
+  rr(-r*0.45,r*0.05,r*0.9,r*0.78,r*0.25);ctx.fill();
+  // 肋骨
+  ctx.strokeStyle='#9a9a9a';ctx.lineWidth=1.5;
+  for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(-r*0.4,r*0.22+i*r*0.18);ctx.lineTo(r*0.4,r*0.22+i*r*0.18);ctx.stroke();}
+  // 腿
+  rr(-r*0.3,r*0.4,r*0.22,r*0.5,r*0.08);ctx.fill();
+  rr(r*0.08,r*0.4,r*0.22,r*0.5,r*0.08);ctx.fill();
+  // 头（骷髅）
+  ctx.beginPath();ctx.arc(0,-r*0.4,r*0.7,0,TAU);ctx.fill();
+  // 眼洞
+  ctx.fillStyle='#1a1a1a';
+  ctx.beginPath();ctx.arc(-r*0.28,-r*0.45,r*0.2,0,TAU);ctx.fill();
+  ctx.beginPath();ctx.arc(r*0.28,-r*0.45,r*0.2,0,TAU);ctx.fill();
+  // 鼻
+  ctx.beginPath();ctx.moveTo(0,-r*0.25);ctx.lineTo(-r*0.08,-r*0.1);ctx.lineTo(r*0.08,-r*0.1);ctx.closePath();ctx.fill();
+  // 牙缝
+  ctx.strokeStyle='#888';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(-r*0.22,-r*0.02);ctx.lineTo(r*0.22,-r*0.02);ctx.stroke();
+  for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(i*r*0.1,-r*0.12);ctx.lineTo(i*r*0.1,r*0.02);ctx.stroke();}
+}
+function drawOgre(r,flash){
+  const skin=flash?'#fff':'#c0532a',cloth=flash?'#eee':'#7a3b1e';
+  // 腿
+  ctx.fillStyle='#5a2c14';
+  rr(-r*0.4,r*0.45,r*0.35,r*0.5,r*0.12);ctx.fill();
+  rr(r*0.05,r*0.45,r*0.35,r*0.5,r*0.12);ctx.fill();
+  // 身体（大块）
+  ctx.fillStyle=cloth;
+  rr(-r*0.7,r*0.0,r*1.4,r*0.95,r*0.35);ctx.fill();
+  // 手臂
+  ctx.fillStyle=skin;
+  rr(-r*0.95,r*0.1,r*0.3,r*0.7,r*0.15);ctx.fill();
+  rr(r*0.65,r*0.1,r*0.3,r*0.7,r*0.15);ctx.fill();
+  // 头
+  ctx.beginPath();ctx.arc(0,-r*0.4,r*0.85,0,TAU);ctx.fill();
+  // 凶眉
+  ctx.strokeStyle='#3a1c0e';ctx.lineWidth=3;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(-r*0.5,-r*0.62);ctx.lineTo(-r*0.15,-r*0.45);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(r*0.5,-r*0.62);ctx.lineTo(r*0.15,-r*0.45);ctx.stroke();
+  // 黄眼
+  ctx.fillStyle='#ffcc00';
+  ctx.beginPath();ctx.arc(-r*0.3,-r*0.35,r*0.15,0,TAU);ctx.fill();
+  ctx.beginPath();ctx.arc(r*0.3,-r*0.35,r*0.15,0,TAU);ctx.fill();
+  ctx.fillStyle='#000';
+  ctx.beginPath();ctx.arc(-r*0.3,-r*0.35,r*0.07,0,TAU);ctx.fill();
+  ctx.beginPath();ctx.arc(r*0.3,-r*0.35,r*0.07,0,TAU);ctx.fill();
+  // 獠牙
+  ctx.fillStyle='#fff';
+  ctx.beginPath();ctx.moveTo(-r*0.18,-r*0.05);ctx.lineTo(-r*0.05,r*0.22);ctx.lineTo(r*0.03,-r*0.05);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(r*0.18,-r*0.05);ctx.lineTo(r*0.05,r*0.22);ctx.lineTo(r*0.27,-r*0.05);ctx.closePath();ctx.fill();
+}
+function drawBossEnemy(r,flash){
+  const skin=flash?'#fff':'#d8332a',cloth=flash?'#eee':'#7a1e1e';
+  // 角
+  ctx.fillStyle='#3a0c0c';
+  ctx.beginPath();ctx.moveTo(-r*0.5,-r*0.85);ctx.lineTo(-r*0.72,-r*1.45);ctx.lineTo(-r*0.25,-r*1.0);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(r*0.5,-r*0.85);ctx.lineTo(r*0.72,-r*1.45);ctx.lineTo(r*0.25,-r*1.0);ctx.closePath();ctx.fill();
+  // 身体
+  ctx.fillStyle=cloth;
+  rr(-r*0.75,r*0.0,r*1.5,r*1.0,r*0.4);ctx.fill();
+  // 王冠
+  ctx.fillStyle='#ffd700';
+  ctx.beginPath();
+  ctx.moveTo(-r*0.5,-r*1.0);ctx.lineTo(-r*0.5,-r*1.35);ctx.lineTo(-r*0.25,-r*1.1);
+  ctx.lineTo(0,-r*1.42);ctx.lineTo(r*0.25,-r*1.1);ctx.lineTo(r*0.5,-r*1.35);
+  ctx.lineTo(r*0.5,-r*1.0);ctx.closePath();ctx.fill();
+  // 头
+  ctx.fillStyle=skin;
+  ctx.beginPath();ctx.arc(0,-r*0.4,r*0.9,0,TAU);ctx.fill();
+  // 凶眼（红黄）
+  ctx.fillStyle='#ffea00';
+  ctx.beginPath();ctx.arc(-r*0.35,-r*0.4,r*0.18,0,TAU);ctx.fill();
+  ctx.beginPath();ctx.arc(r*0.35,-r*0.4,r*0.18,0,TAU);ctx.fill();
+  ctx.fillStyle='#000';
+  ctx.beginPath();ctx.arc(-r*0.35,-r*0.4,r*0.08,0,TAU);ctx.fill();
+  ctx.beginPath();ctx.arc(r*0.35,-r*0.4,r*0.08,0,TAU);ctx.fill();
+  // 大嘴 + 獠牙
+  ctx.fillStyle='#3a0000';
+  ctx.beginPath();ctx.arc(0,-r*0.02,r*0.42,0.1,Math.PI-0.1);ctx.fill();
+  ctx.fillStyle='#fff';
+  ctx.beginPath();ctx.moveTo(-r*0.28,-r*0.02);ctx.lineTo(-r*0.14,r*0.22);ctx.lineTo(0,-r*0.02);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(r*0.28,-r*0.02);ctx.lineTo(r*0.14,r*0.22);ctx.lineTo(0,-r*0.02);ctx.closePath();ctx.fill();
+}
+// 把卡通角色预渲染成离屏精灵，运行时只做 drawImage，避免每帧数万次路径操作
+const _sprites={};
+function getSprite(type,flash){
+  const key=type+(flash?'_f':'');
+  if(_sprites[key])return _sprites[key];
+  const R=40,size=Math.ceil(R*2.4*2);
+  const oc=document.createElement('canvas');oc.width=oc.height=size;
+  const octx=oc.getContext('2d');
+  octx.translate(size/2,size/2);
+  const saved=ctx;ctx=octx; // 临时把绘制重定向到离屏画布
+  // 地面阴影
+  octx.fillStyle='rgba(0,0,0,0.25)';
+  octx.beginPath();octx.ellipse(0,R*0.95,R*0.85,R*0.3,0,0,TAU);octx.fill();
+  // Boss 光环（一并烤进精灵）
+  if(type==='boss'){
+    const g=octx.createRadialGradient(0,0,0,0,0,R*2);
+    g.addColorStop(0,'rgba(255,60,60,0.30)');g.addColorStop(1,'rgba(255,60,60,0)');
+    octx.fillStyle=g;octx.beginPath();octx.arc(0,0,R*2,0,TAU);octx.fill();
   }
-  ctx.fillStyle=flash?'#fff':e.color;
-  ctx.beginPath();ctx.arc(e.x,e.y,e.radius,0,TAU);ctx.fill();
-  ctx.strokeStyle=e.isBoss?'#ff4444':'rgba(0,0,0,0.4)';ctx.lineWidth=e.isBoss?3:1.5;ctx.stroke();
-  // Health bar
+  switch(type){
+    case 'zombie':drawZombie(R,flash);break;
+    case 'bat':drawBat(R,flash);break;
+    case 'skeleton':drawSkeleton(R,flash);break;
+    case 'ogre':drawOgre(R,flash);break;
+    case 'boss':drawBossEnemy(R,flash);break;
+    default:octx.fillStyle=flash?'#fff':'#888';octx.beginPath();octx.arc(0,0,R,0,TAU);octx.fill();
+  }
+  ctx=saved;
+  _sprites[key]={canvas:oc,R};
+  return _sprites[key];
+}
+['zombie','bat','skeleton','ogre','boss'].forEach(t=>{getSprite(t,false);getSprite(t,true);});
+function drawEnemy(e){
+  const x=e.x,y=e.y,r=e.radius,flash=e.flashTime>0;
+  const sp=getSprite(e.type,flash);
+  const d=sp.canvas.width*(r/sp.R);
+  ctx.drawImage(sp.canvas, x-d/2, y-d/2, d, d);
+  // 血条（世界坐标）
   if(e.hp<e.maxHp){
-    const bw=e.radius*2,bh=4,bx=e.x-e.radius,by=e.y-e.radius-8;
+    const bw=r*2,bh=4,bx=x-r,by=y-r-8;
     ctx.fillStyle='rgba(0,0,0,0.6)';ctx.fillRect(bx,by,bw,bh);
     ctx.fillStyle=e.isBoss?'#ff4444':'#44dd44';ctx.fillRect(bx,by,bw*(e.hp/e.maxHp),bh);
   }
@@ -752,19 +954,27 @@ function drawHUD(){
   // Kills
   ctx.textAlign='right';ctx.fillStyle='#999';ctx.font='15px sans-serif';
   ctx.fillText(`击杀 ${game.kills}`,canvas.width-20,28);
-  // Weapon icons
-  let wx=20,wy=canvas.height-42;
-  ctx.textAlign='center';
-  for(const id in WEAPONS){
-    const w=WEAPONS[id];
-    if(w.level>0){
-      ctx.fillStyle='rgba(0,0,0,0.5)';ctx.fillRect(wx-2,wy-2,38,32);
-      ctx.fillStyle=w.level>=w.maxLevel?'#ffd700':'#bbb';ctx.font='bold 11px sans-serif';
-      ctx.fillText(`Lv${w.level}`,wx+17,wy+13);
-      ctx.font='10px sans-serif';ctx.fillText(w.icon,wx+17,wy+26);
-      wx+=42;
-    }
+  // Weapon bar（美化）
+  const WC={magicMissile:'#44ddff',garlic:'#7ed957',knife:'#ffdd44',lightning:'#aaddff',orb:'#cc88ff'};
+  const owned=Object.keys(WEAPONS).filter(id=>WEAPONS[id].level>0);
+  const sz=46,gap=10;let wx=16;const wy=canvas.height-sz-14;
+  for(const id of owned){
+    const w=WEAPONS[id]; const col=WC[id]||'#888';
+    const x=wx,y=wy;
+    ctx.fillStyle='rgba(8,8,22,0.7)'; rr(x,y,sz,sz,13); ctx.fill();
+    ctx.lineWidth=2; ctx.strokeStyle=col; ctx.stroke();
+    const cx=x+sz/2, cy=y+sz/2-2;
+    const rg=ctx.createRadialGradient(cx,cy,0,cx,cy,sz*0.45);
+    rg.addColorStop(0,col+'55'); rg.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=rg; ctx.beginPath();ctx.arc(cx,cy,sz*0.45,0,TAU);ctx.fill();
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.font='24px sans-serif'; ctx.fillText(w.icon,cx,cy+1);
+    const maxed=w.level>=w.maxLevel; const bx=x+sz-11, by=y+sz-11;
+    ctx.fillStyle=maxed?'#ffd700':col; ctx.beginPath();ctx.arc(bx,by,11,0,TAU);ctx.fill();
+    ctx.fillStyle=maxed?'#3a2a00':'#1a1a1a'; ctx.font='bold 10px sans-serif'; ctx.fillText(maxed?'MAX':(''+w.level),bx,by);
+    wx+=sz+gap;
   }
+  ctx.textBaseline='alphabetic';
 }
 
 // ===================== LIFECYCLE =====================
