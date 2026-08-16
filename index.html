@@ -35,6 +35,23 @@ body{background:#000;overflow:hidden;font-family:'Microsoft YaHei','Segoe UI',sa
 #gameOverScreen .title{font-size:48px;color:#ff4444;margin-bottom:26px;text-shadow:0 0 30px rgba(255,68,68,.4)}
 #gameOverScreen .stats{font-size:18px;color:#bbb;margin-bottom:28px;text-align:center;line-height:2.2}
 #gameOverScreen .stats span{color:#ffd700;font-weight:bold}
+/* Leaderboard */
+.lb-head{font-size:20px;color:#ffd700;margin:16px 0 10px;letter-spacing:2px}
+.leaderboard{max-height:300px;overflow-y:auto;width:min(340px,86vw);margin:0 auto 16px}
+.lb-list{list-style:none;padding:0;margin:0}
+.lb-row{display:flex;align-items:center;gap:10px;padding:7px 12px;margin:5px 0;border-radius:8px;background:rgba(255,255,255,.05);font-size:15px;color:#ddd}
+.lb-row:nth-child(odd){background:rgba(255,255,255,.08)}
+.lb-row.lb-me{background:linear-gradient(90deg,rgba(100,183,255,.35),rgba(100,183,255,.12));border:1px solid #6ab7ff;color:#fff;font-weight:bold}
+.lb-rank{width:32px;text-align:center;font-size:18px}
+.lb-time{width:62px;color:#ffd700;font-weight:bold}
+.lb-kills{width:72px;color:#9fe}
+.lb-lv{width:56px;color:#c9f}
+.lb-empty{color:#888;padding:24px;text-align:center}
+.lb-newbest{color:#ffd700;font-size:24px;font-weight:bold;margin:4px 0 2px;text-shadow:0 0 16px rgba(255,215,0,.5);animation:lbPulse 1s infinite alternate}
+@keyframes lbPulse{from{transform:scale(1)}to{transform:scale(1.08)}}
+.best-record{color:#ddd;font-size:16px;margin:14px 0}
+#leaderboardScreen{background:rgba(0,0,0,.92);display:none}
+#leaderboardScreen .title{font-size:40px;color:#ffd700;margin-bottom:6px}
 .btn{padding:12px 36px;font-size:18px;background:linear-gradient(135deg,#2a5a8a,#1a3a6a);color:#fff;border:2px solid #4a8aca;border-radius:8px;cursor:pointer;transition:all .15s;font-family:inherit}
 .btn:hover{background:linear-gradient(135deg,#3a6a9a,#2a4a7a);box-shadow:0 0 20px rgba(100,183,255,.35)}
 
@@ -57,7 +74,9 @@ body{background:#000;overflow:hidden;font-family:'Microsoft YaHei','Segoe UI',sa
   <h1>暗夜幸存者</h1>
   <div class="sub">SURVIVE THE NIGHT</div>
   <div class="ctrl">WASD / 方向键 移动 · 武器自动攻击<br>击败敌人拾取经验 · 升级选择强化</div>
+  <div class="best-record" id="bestRecord"></div>
   <div class="hint">按任意键开始</div>
+  <button class="btn" id="lbBtn" style="margin-top:14px">🏆 排行榜</button>
 </div>
 
 <div id="levelUpScreen" class="overlay">
@@ -68,7 +87,17 @@ body{background:#000;overflow:hidden;font-family:'Microsoft YaHei','Segoe UI',sa
 <div id="gameOverScreen" class="overlay">
   <div class="title">游戏结束</div>
   <div class="stats" id="gameOverStats"></div>
+  <div id="lbNewBest"></div>
+  <div class="lb-head">🏆 排行榜 TOP 10</div>
+  <div id="leaderboard" class="leaderboard"></div>
   <button class="btn" id="restartBtn">再来一局</button>
+</div>
+
+<div id="leaderboardScreen" class="overlay">
+  <div class="title">🏆 排行榜</div>
+  <div class="lb-head">TOP 10 最长存活</div>
+  <div id="lbFull" class="leaderboard"></div>
+  <button class="btn" id="lbBackBtn">返回</button>
 </div>
 
 <div id="pauseScreen"><span>⏸ 已暂停</span></div>
@@ -995,13 +1024,61 @@ function startGame(){
 
 function gameOver(){
   game.state='gameover';
-  const m=Math.floor(game.time/60),s=Math.floor(game.time%60);
+  const res=submitScore(game.time,game.kills,player.level);
+  const tstr=fmtTime(game.time);
   document.getElementById('gameOverStats').innerHTML=
-    `存活时间: <span>${m}:${s.toString().padStart(2,'0')}</span><br>击杀数: <span>${game.kills}</span><br>达到等级: <span>Lv.${player.level}</span>`;
+    `存活时间: <span>${tstr}</span><br>击杀数: <span>${game.kills}</span><br>达到等级: <span>Lv.${player.level}</span>`;
+  document.getElementById('lbNewBest').innerHTML=res.isNewBest?'🏆 新纪录！':'';
+  renderLeaderboard(document.getElementById('leaderboard'),res.entry);
   document.getElementById('gameOverScreen').style.display='flex';
 }
 
 document.getElementById('restartBtn').onclick=startGame;
+
+// ===================== LEADERBOARD =====================
+const LB_KEY='survivor_leaderboard_v1', LB_MAX=10;
+function fmtTime(t){const m=Math.floor(t/60),s=Math.floor(t%60);return m+':'+s.toString().padStart(2,'0')}
+function loadLeaderboard(){try{const a=JSON.parse(localStorage.getItem(LB_KEY));return Array.isArray(a)?a:[]}catch(e){return []}}
+function saveLeaderboard(list){try{localStorage.setItem(LB_KEY,JSON.stringify(list))}catch(e){}}
+function submitScore(time,kills,level){
+  const list=loadLeaderboard();
+  const prevBest=list.length?list[0].time:0;
+  const entry={time,kills,level,date:Date.now()};
+  list.push(entry);
+  list.sort((a,b)=>b.time-a.time||b.kills-a.kills||b.level-a.level);
+  const trimmed=list.slice(0,LB_MAX);
+  saveLeaderboard(trimmed);
+  const rank=trimmed.indexOf(entry);
+  return {entry,rank,isNewBest:time>prevBest&&rank===0,list:trimmed};
+}
+function renderLeaderboard(container,highlight){
+  if(!container)return;
+  const list=loadLeaderboard();
+  if(!list.length){container.innerHTML='<div class="lb-empty">暂无记录，快来创造第一条！</div>';return;}
+  let html='<ol class="lb-list">';
+  list.forEach((e,i)=>{
+    const medal=i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1);
+    const cls=e===highlight?'lb-row lb-me':'lb-row';
+    html+=`<li class="${cls}"><span class="lb-rank">${medal}</span><span class="lb-time">${fmtTime(e.time)}</span><span class="lb-kills">${e.kills}杀</span><span class="lb-lv">Lv.${e.level}</span></li>`;
+  });
+  html+='</ol>';
+  container.innerHTML=html;
+}
+function updateBestRecord(){
+  const el=document.getElementById('bestRecord');if(!el)return;
+  const list=loadLeaderboard();
+  el.innerHTML=list.length?`🏆 历史最佳：<span style="color:#ffd700">${fmtTime(list[0].time)}</span> · ${list[0].kills}杀 · Lv.${list[0].level}`:'🏆 历史最佳：暂无记录';
+}
+document.getElementById('lbBtn').onclick=()=>{
+  renderLeaderboard(document.getElementById('lbFull'),null);
+  document.getElementById('startScreen').style.display='none';
+  document.getElementById('leaderboardScreen').style.display='flex';
+};
+document.getElementById('lbBackBtn').onclick=()=>{
+  document.getElementById('leaderboardScreen').style.display='none';
+  document.getElementById('startScreen').style.display='flex';
+};
+updateBestRecord();
 
 // ===================== LOOP =====================
 let lastTime=0;
